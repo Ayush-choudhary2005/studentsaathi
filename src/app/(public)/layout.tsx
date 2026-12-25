@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
+import { NavLinks } from "@/components/nav-links";
 import { SignOutButton } from "@/components/sign-out-button";
 
 export default async function PublicLayout({
@@ -24,14 +25,12 @@ export default async function PublicLayout({
             >
               StudentSaathi
             </Link>
-            <nav className="flex items-center gap-4 text-sm font-medium text-slate-600">
-              <Link href="/exams" className="hover:text-slate-900">
-                Exams
-              </Link>
-              <Link href="/notifications" className="hover:text-slate-900">
-                Notifications
-              </Link>
-            </nav>
+            <NavLinks
+              items={[
+                { href: "/exams", label: "Exams" },
+                { href: "/notifications", label: "Notifications" },
+              ]}
+            />
           </div>
 
           <div className="flex items-center gap-2">

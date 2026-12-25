@@ -7,6 +7,7 @@ const PROTECTED_PREFIXES = [
   "/tests",
   "/test",
   "/results",
+  "/account",
   "/admin",
 ];
 

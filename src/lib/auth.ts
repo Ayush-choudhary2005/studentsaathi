@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
@@ -6,9 +7,10 @@ export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
 /**
  * Returns the currently signed-in user and profile, or null if signed out.
+ * Memoized per request with React.cache() so layouts and pages share one lookup.
  * Role is always read from `profiles.role`, never from user metadata.
  */
-export async function getCurrentUser() {
+export const getCurrentUser = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -29,7 +31,7 @@ export async function getCurrentUser() {
   }
 
   return { supabase, user, profile };
-}
+});
 
 /**
  * Requires an authenticated user with a valid profile.
