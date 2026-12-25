@@ -73,6 +73,7 @@ export function PortalHeader({
             ) : null}
             <Link
               href="/account"
+              prefetch={false}
               className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Account
@@ -91,6 +92,7 @@ export function PortalHeader({
           ) : null}
           <Link
             href="/account"
+            prefetch={false}
             className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900"
             title="Account info & password"
           >
