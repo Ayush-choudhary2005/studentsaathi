@@ -7,30 +7,30 @@ export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
 /**
  * Returns the currently signed-in user and profile, or null if signed out.
- * Memoized per request with React.cache() so layouts and pages share one lookup.
- * Role is always read from `profiles.role`, never from user metadata.
+ * Uses getClaims() for fast local JWT verification (avoiding an extra Auth
+ * network round-trip on every request) and React.cache() to deduplicate across
+ * layout and page renders. Role is always read from `profiles.role`.
  */
 export const getCurrentUser = cache(async () => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
 
-  if (!user) {
+  if (!userId) {
     return null;
   }
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("*")
-    .eq("id", user.id)
+    .eq("id", userId)
     .single();
 
   if (!profile) {
     return null;
   }
 
-  return { supabase, user, profile };
+  return { supabase, user: { id: userId }, profile };
 });
 
 /**
