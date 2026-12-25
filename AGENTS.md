@@ -1,36 +1,17 @@
-# StudentSaathi: rules for the coding agent
+<!-- BEGIN:nextjs-agent-rules -->
 
-Exam-prep portal for SSC, Banking and Railway aspirants. Read `docs/DESIGN.md` for what to build and
-`docs/PLAN.md` for the order. Work on one phase at a time and stop when its checks pass.
+## This is NOT the Next.js you know
 
-## Stack (do not substitute)
-- Next.js 16 App Router, TypeScript strict, Tailwind CSS, npm. Hosted on Vercel.
-- Supabase: Postgres, Auth, Storage, through `@supabase/supabase-js` and `@supabase/ssr`.
-- `zod` for input validation, `papaparse` for CSV. Ask before adding any other dependency.
-- Next.js 16 uses `src/proxy.ts`, not `middleware.ts`. Look up current Next.js and `@supabase/ssr` docs
-  before writing auth, cookie or caching code; do not rely on memory.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
-## Database
-- `supabase/migrations/0001_init.sql` is tested and is the source of truth. Do not edit it, and do not
-  recreate its logic in TypeScript. Schema changes go in a new numbered migration; explain them first.
-- Scoring, timing and locking live in database functions. The app calls them with `supabase.rpc()`.
-- Never disable RLS or loosen a policy to make an error go away.
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
-## Security
-- `SUPABASE_SECRET_KEY` bypasses all permissions. Use it only in `src/lib/supabase/admin.ts`, which starts
-  with `import "server-only"`, and only for: creating a student account, admin password reset.
-- Everything else uses the signed-in user's client, so RLS applies.
-- `proxy.ts` only refreshes sessions and redirects. Every admin layout and server action must also call
-  `requireAdmin()`; every student one, `requireUser()`.
-- Never read the role from user metadata. Read `profiles.role`.
-- Never commit `.env.local`. Keep `.env.example` up to date with names only.
+<!-- END:nextjs-agent-rules -->
 
-## Code
-- Server Components by default; `"use client"` only where there is interaction.
-- Validate every server action's input with zod. Show friendly messages, never raw database errors.
-- Pick `_en` / `_hi` fields through one helper, `localized(row, "title", lang)`.
-- Store times in UTC; display in `Asia/Kolkata`.
-- Render user and admin text as plain text (`whitespace-pre-line`), never with `dangerouslySetInnerHTML`.
-- Mobile first: check every page at 360 px wide.
-- Before calling a phase done, run `npm run lint`, `npx tsc --noEmit` and `npm run build`.
-- Commit after each phase. Do not push unless the user asks.
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

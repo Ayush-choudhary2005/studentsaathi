@@ -1,102 +1,68 @@
+"use client";
+
 import Link from "next/link";
-import type { Profile } from "@/lib/auth";
-import { Badge } from "@/components/ui/badge";
-import { LanguagePreferenceToggle } from "@/components/language-preference-toggle";
-import { NavLinks, type NavItem } from "@/components/nav-links";
+import { usePathname } from "next/navigation";
 import { SignOutButton } from "@/components/sign-out-button";
 
-const STUDENT_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/tests", label: "Tests" },
-  { href: "/notes", label: "Notes" },
-  { href: "/results", label: "Results" },
-  { href: "/exams", label: "Exams" },
+const navItems = [
+  { href: "/portal", label: "Notifications" },
+  { href: "/portal/tests", label: "Tests" },
+  { href: "/portal/notes", label: "Notes" },
 ];
 
-const ADMIN_NAV: NavItem[] = [
-  { href: "/admin", label: "Overview", exact: true },
-  { href: "/admin/exams", label: "Exams" },
-  { href: "/admin/notifications", label: "Notifications" },
-  { href: "/admin/notes", label: "Notes" },
-  { href: "/admin/tests", label: "Tests" },
-  { href: "/admin/records", label: "Records" },
-  { href: "/admin/students", label: "Students" },
-];
+type PortalHeaderProps = {
+  displayName: string;
+  email: string;
+};
 
-export function PortalHeader({
-  profile,
-  unreadCount = 0,
-}: {
-  profile: Profile;
-  unreadCount?: number;
-}) {
-  const isAdmin = profile.role === "admin";
-  const navItems: NavItem[] = isAdmin
-    ? ADMIN_NAV
-    : [
-        ...STUDENT_NAV,
-        {
-          href: "/notifications",
-          label: "Notifications",
-          badge: unreadCount,
-        },
-      ];
+export function PortalHeader({ displayName, email }: PortalHeaderProps) {
+  const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Link
-              href={isAdmin ? "/admin" : "/dashboard"}
-              className="text-lg font-bold tracking-tight text-indigo-600"
-            >
-              StudentSaathi
-            </Link>
-            {isAdmin ? <Badge variant="accent">Admin</Badge> : null}
-          </div>
+    <header className="border-b border-rose bg-white">
+      <div className="wrap flex flex-wrap items-center justify-between gap-4 py-3.5">
+        <div className="flex items-center gap-6 sm:gap-8">
+          <Link href="/portal" className="text-xl font-[750] font-stretch-[85%] sm:text-2xl">
+            StudentSaathi
+          </Link>
 
-          <div className="flex items-center gap-2 sm:hidden">
-            {!isAdmin ? (
-              <Link
-                href="/notifications"
-                aria-label={`Notifications (${unreadCount} unread)`}
-                className="relative inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <span aria-hidden="true">🔔</span>
-                {unreadCount > 0 ? (
-                  <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-bold text-white">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                ) : null}
-              </Link>
-            ) : null}
-            <Link
-              href="/account"
-              prefetch={false}
-              className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Account
-            </Link>
-            <SignOutButton />
-          </div>
+          <nav aria-label="Portal" className="flex items-center gap-4 text-base sm:gap-6">
+            {navItems.map((item) => {
+              const isActive =
+                item.href === "/portal"
+                  ? pathname === "/portal"
+                  : pathname.startsWith(item.href);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`py-1.5 underline-offset-4 transition-colors ${
+                    isActive
+                      ? "font-bold text-pen underline"
+                      : "text-ink hover:text-pen hover:underline"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        <NavLinks items={navItems} />
-
-        <div className="hidden items-center gap-2.5 sm:flex">
-          {!isAdmin ? (
-            <LanguagePreferenceToggle
-              initialLang={profile.preferred_language}
-            />
-          ) : null}
+        <div className="flex items-center gap-3 sm:gap-4">
           <Link
-            href="/account"
-            prefetch={false}
-            className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-            title="Account info & password"
+            href="/portal/account"
+            aria-current={pathname === "/portal/account" ? "page" : undefined}
+            className={`border px-3 py-1.5 text-sm transition-colors sm:text-base ${
+              pathname === "/portal/account"
+                ? "border-pen bg-tint font-semibold text-pen"
+                : "border-rose bg-white text-ink hover:border-pen hover:text-pen"
+            }`}
+            title={email}
           >
-            @{profile.username}
+            {displayName}
           </Link>
           <SignOutButton />
         </div>

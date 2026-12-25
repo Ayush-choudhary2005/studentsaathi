@@ -1,42 +1,23 @@
 import type { Metadata } from "next";
-import { Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
-import { ToastProvider } from "@/components/ui/toast";
+import { Anek_Devanagari } from "next/font/google";
 import "./globals.css";
 
-const notoSans = Noto_Sans({
-  variable: "--font-noto-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const notoDevanagari = Noto_Sans_Devanagari({
-  variable: "--font-noto-devanagari",
-  subsets: ["devanagari"],
-  weight: ["400", "500", "600", "700"],
+const anek = Anek_Devanagari({
+  variable: "--font-anek",
+  subsets: ["latin", "devanagari"],
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: "StudentSaathi — SSC, Banking & Railway Exam Prep",
-    template: "%s | StudentSaathi",
-  },
+  title: "StudentSaathi | SSC, banking and railway exam preparation",
   description:
-    "Bilingual mock tests, study notes, exam updates and notifications for SSC, Banking and Railway aspirants.",
+    "Notes, practice tests and exam updates for SSC, banking and railway exams, in Hindi and English.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${notoSans.variable} ${notoDevanagari.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ToastProvider>{children}</ToastProvider>
-      </body>
+    <html lang="en" className={anek.variable} data-scroll-behavior="smooth">
+      <body>{children}</body>
     </html>
   );
 }
