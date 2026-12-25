@@ -60,8 +60,7 @@ export function SignupForm() {
         return;
       }
 
-      router.push("/dashboard");
-      router.refresh();
+      window.location.assign(new URL("/dashboard", window.location.origin).href);
     } catch (err) {
       setError(
         friendlyErrorMessage(err, "Could not create account. Please try again.")

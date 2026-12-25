@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyErrorMessage } from "@/lib/errors";
 import { normalizeUsername, usernameToEmail } from "@/lib/utils";
@@ -18,7 +17,6 @@ import {
 } from "@/components/ui/card";
 
 export function LoginForm() {
-  const router = useRouter();
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
@@ -50,14 +48,22 @@ export function LoginForm() {
         return;
       }
 
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("role")
         .eq("id", data.user.id)
         .single();
 
-      router.push(profile?.role === "admin" ? "/admin" : "/dashboard");
-      router.refresh();
+      if (profileError || !profile) {
+        await supabase.auth.signOut();
+        setError(
+          "Account profile not found. Please ensure the database schema (0001_init.sql) is applied or contact an admin."
+        );
+        return;
+      }
+
+      const target = profile.role === "admin" ? "/admin" : "/dashboard";
+      window.location.assign(new URL(target, window.location.origin).href);
     } catch (err) {
       setError(friendlyErrorMessage(err, "Could not log in. Please try again."));
     } finally {
