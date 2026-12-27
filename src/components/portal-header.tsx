@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { SignOutButton } from "@/components/sign-out-button";
 
 const navItems = [
@@ -12,7 +12,7 @@ const navItems = [
 ];
 
 type PortalHeaderProps = {
-  displayName: string;
+  displayName: ReactNode;
   email: string;
 };
 

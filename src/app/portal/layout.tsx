@@ -1,29 +1,28 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { PortalHeader } from "@/components/portal-header";
 import { SiteFooter } from "@/components/site-footer";
-import { getCurrentUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser, getProfile } from "@/lib/auth";
+
+async function ProfileName({ userId, fallback }: { userId: string; fallback: string }) {
+  const profile = await getProfile(userId);
+  return profile?.full_name?.trim() || fallback;
+}
 
 export default async function PortalLayout({ children }: { children: ReactNode }) {
-  const supabase = await createClient();
   const user = await getCurrentUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const displayName =
-    profile?.full_name?.trim() ||
-    user.fullName ||
-    user.email ||
-    "Account";
+  // Stream the profile name so the layout never holds up the page or its loading state.
+  const fallback = user.fullName || user.email || "Account";
+  const displayName = (
+    <Suspense fallback={fallback}>
+      <ProfileName userId={user.id} fallback={fallback} />
+    </Suspense>
+  );
 
   return (
     <div className="flex min-h-screen flex-col">

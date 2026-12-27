@@ -20,3 +20,14 @@ export const getCurrentUser = cache(async () => {
     fullName: (claims.user_metadata?.full_name as string | undefined)?.trim(),
   };
 });
+
+/** Shared by the portal layout and account page so one request loads the profile once. */
+export const getProfile = cache(async (userId: string) => {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("full_name, email, created_at")
+    .eq("id", userId)
+    .maybeSingle();
+  return data;
+});

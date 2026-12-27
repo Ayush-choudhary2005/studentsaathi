@@ -1,16 +1,20 @@
-import { PortalFeed, type NotificationItem } from "@/components/portal-feed";
-import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { LoadOlderLink } from "@/components/load-older-link";
+import { PortalFeed } from "@/components/portal-feed";
+import { getCurrentUser } from "@/lib/auth";
+import { getPublishedNotifications, nextShow, parseShow } from "@/lib/content";
 
-export default async function PortalPage() {
-  const supabase = await createClient();
+export default async function PortalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ show?: string | string[] }>;
+}) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
 
-  const { data: notifications, error } = await supabase
-    .from("notifications")
-    .select("id, board, category, title, detail, event_date, status, link_url")
-    .eq("is_published", true)
-    .order("created_at", { ascending: false });
-
-  const items = (notifications ?? []) as NotificationItem[];
+  const show = parseShow((await searchParams).show);
+  const page = await getPublishedNotifications(show).catch(() => null);
+  const items = page?.items ?? [];
 
   return (
     <div className="wrap">
@@ -24,7 +28,7 @@ export default async function PortalPage() {
         </p>
       </div>
 
-      {error ? (
+      {!page ? (
         <div className="mt-6 border border-rose bg-white p-6">
           <p className="text-base text-ink">
             Could not load notifications. Make sure the latest database migration has been applied.
@@ -35,7 +39,10 @@ export default async function PortalPage() {
           <p className="text-base text-soft">No published notifications yet.</p>
         </div>
       ) : (
-        <PortalFeed items={items} />
+        <>
+          <PortalFeed items={items} />
+          <LoadOlderLink show={nextShow(show, page.hasMore)} />
+        </>
       )}
     </div>
   );

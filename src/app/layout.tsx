@@ -4,7 +4,8 @@ import "./globals.css";
 
 const anek = Anek_Devanagari({
   variable: "--font-anek",
-  subsets: ["latin", "devanagari"],
+  // Only preload Latin. The browser still fetches the 700 KB+ Devanagari file when a page shows Hindi.
+  subsets: ["latin"],
   axes: ["wdth"],
 });
 

@@ -1,35 +1,22 @@
-import { notFound } from "next/navigation";
-import { TestRunner, type TestMeta, type TestQuestionItem } from "@/components/test-runner";
-import { createClient } from "@/lib/supabase/server";
+import { notFound, redirect } from "next/navigation";
+import { TestRunner, type TestMeta } from "@/components/test-runner";
+import { getCurrentUser } from "@/lib/auth";
+import { getPublishedTest } from "@/lib/content";
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export default async function TakeTestPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
   const { id } = await params;
-  const supabase = await createClient();
+  const test = UUID.test(id) ? await getPublishedTest(id).catch(() => null) : null;
 
-  const { data: test } = await supabase
-    .from("tests")
-    .select("id, title, exam_category, duration_minutes, marks_per_question, negative_marking")
-    .eq("id", id)
-    .eq("is_published", true)
-    .maybeSingle();
-
-  if (!test) {
-    notFound();
-  }
-
-  const { data: questions } = await supabase
-    .from("test_questions")
-    .select(
-      "id, question_order, question_text, question_text_hi, option_a, option_b, option_c, option_d",
-    )
-    .eq("test_id", id)
-    .order("question_order", { ascending: true });
-
-  if (!questions || questions.length === 0) {
+  if (!test || test.test_questions.length === 0) {
     notFound();
   }
 
@@ -44,7 +31,7 @@ export default async function TakeTestPage({
 
   return (
     <div className="wrap">
-      <TestRunner test={testMeta} questions={questions as TestQuestionItem[]} />
+      <TestRunner test={testMeta} questions={test.test_questions} />
     </div>
   );
 }

@@ -1,21 +1,15 @@
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/components/sign-out-button";
-import { getCurrentUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser, getProfile } from "@/lib/auth";
 
 export default async function AccountPage() {
-  const supabase = await createClient();
   const user = await getCurrentUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, email, created_at")
-    .eq("id", user.id)
-    .maybeSingle();
+  const profile = await getProfile(user.id);
 
   const fullName =
     profile?.full_name?.trim() ||

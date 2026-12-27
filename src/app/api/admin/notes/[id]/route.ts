@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { refreshContent } from "@/lib/content";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function PATCH(
@@ -36,6 +37,7 @@ export async function PATCH(
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  refreshContent("notes");
   return NextResponse.json({ item: data });
 }
 
@@ -55,5 +57,6 @@ export async function DELETE(
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  refreshContent("notes");
   return NextResponse.json({ ok: true });
 }

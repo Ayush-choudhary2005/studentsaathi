@@ -130,32 +130,37 @@ export function AdminDashboard() {
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   const [questionForm, setQuestionForm] = useState(emptyQuestion);
 
-  const loadAll = useCallback(async () => {
+  const loadNotifications = useCallback(async () => {
     setError(null);
-    const [notifRes, notesRes, testsRes] = await Promise.all([
-      fetch("/api/admin/notifications"),
-      fetch("/api/admin/notes"),
-      fetch("/api/admin/tests"),
-    ]);
-
-    if (notifRes.ok) {
-      const data = (await notifRes.json()) as { items: NotificationRow[] };
+    const res = await fetch("/api/admin/notifications");
+    if (res.ok) {
+      const data = (await res.json()) as { items: NotificationRow[] };
       setNotifications(data.items);
     }
-    if (notesRes.ok) {
-      const data = (await notesRes.json()) as { items: NoteRow[] };
+  }, []);
+
+  const loadNotes = useCallback(async () => {
+    setError(null);
+    const res = await fetch("/api/admin/notes");
+    if (res.ok) {
+      const data = (await res.json()) as { items: NoteRow[] };
       setNotes(data.items);
     }
-    if (testsRes.ok) {
-      const data = (await testsRes.json()) as { items: TestRow[] };
+  }, []);
+
+  const loadTests = useCallback(async () => {
+    setError(null);
+    const res = await fetch("/api/admin/tests");
+    if (res.ok) {
+      const data = (await res.json()) as { items: TestRow[] };
       setTests(data.items);
     }
   }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Initial admin data load on mount
-    void loadAll();
-  }, [loadAll]);
+    void Promise.all([loadNotifications(), loadNotes(), loadTests()]);
+  }, [loadNotifications, loadNotes, loadTests]);
 
   async function loadQuestions(testId: string) {
     setActiveTestId(testId);
@@ -195,14 +200,14 @@ export function AdminDashboard() {
     setNotifForm(emptyNotification);
     setEditingNotifId(null);
     flash(editingNotifId ? "Notification updated." : "Notification added.");
-    await loadAll();
+    await loadNotifications();
   }
 
   async function handleNotifDelete(id: string) {
     const res = await fetch(`/api/admin/notifications/${id}`, { method: "DELETE" });
     if (res.ok) {
       flash("Notification deleted.");
-      await loadAll();
+      await loadNotifications();
     }
   }
 
@@ -212,7 +217,7 @@ export function AdminDashboard() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_published: !item.is_published }),
     });
-    if (res.ok) await loadAll();
+    if (res.ok) await loadNotifications();
   }
 
   // ---- Notes handlers ----
@@ -235,14 +240,14 @@ export function AdminDashboard() {
     setNoteForm(emptyNote);
     setEditingNoteId(null);
     flash(editingNoteId ? "Note updated." : "Note added.");
-    await loadAll();
+    await loadNotes();
   }
 
   async function handleNoteDelete(id: string) {
     const res = await fetch(`/api/admin/notes/${id}`, { method: "DELETE" });
     if (res.ok) {
       flash("Note deleted.");
-      await loadAll();
+      await loadNotes();
     }
   }
 
@@ -252,7 +257,7 @@ export function AdminDashboard() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_published: !item.is_published }),
     });
-    if (res.ok) await loadAll();
+    if (res.ok) await loadNotes();
   }
 
   // ---- Tests handlers ----
@@ -308,7 +313,7 @@ export function AdminDashboard() {
     }
 
     flash(`Imported ${rows.length} MCQ(s) from ${file.name}.`);
-    await Promise.all([loadQuestions(activeTestId), loadAll()]);
+    await Promise.all([loadQuestions(activeTestId), loadTests()]);
   }
 
   async function handleTestSubmit(e: React.FormEvent) {
@@ -335,7 +340,7 @@ export function AdminDashboard() {
     setImportErrors([]);
     setShowInlineQ(false);
     flash(editingTestId ? "Test updated." : "Test created with MCQs.");
-    await loadAll();
+    await loadTests();
   }
 
   async function handleTestDelete(id: string) {
@@ -346,7 +351,7 @@ export function AdminDashboard() {
         setQuestions([]);
       }
       flash("Test deleted.");
-      await loadAll();
+      await loadTests();
     }
   }
 
@@ -356,7 +361,7 @@ export function AdminDashboard() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_published: !item.is_published }),
     });
-    if (res.ok) await loadAll();
+    if (res.ok) await loadTests();
   }
 
   // ---- Questions handlers ----
@@ -383,7 +388,7 @@ export function AdminDashboard() {
     setQuestionForm(emptyQuestion);
     setEditingQuestionId(null);
     flash(editingQuestionId ? "Question updated." : "Question added.");
-    await Promise.all([loadQuestions(activeTestId), loadAll()]);
+    await Promise.all([loadQuestions(activeTestId), loadTests()]);
   }
 
   async function handleQuestionDelete(questionId: string) {
@@ -391,7 +396,7 @@ export function AdminDashboard() {
     const res = await fetch(`/api/admin/questions/${questionId}`, { method: "DELETE" });
     if (res.ok) {
       flash("Question deleted.");
-      await Promise.all([loadQuestions(activeTestId), loadAll()]);
+      await Promise.all([loadQuestions(activeTestId), loadTests()]);
     }
   }
 

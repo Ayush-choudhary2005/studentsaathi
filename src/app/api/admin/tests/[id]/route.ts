@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { refreshContent } from "@/lib/content";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(
@@ -13,21 +14,18 @@ export async function GET(
   const { id } = await context.params;
   const supabase = createAdminClient();
 
-  const { data: test, error: testError } = await supabase
-    .from("tests")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const [{ data: test, error: testError }, { data: questions, error: qError }] = await Promise.all([
+    supabase.from("tests").select("*").eq("id", id).single(),
+    supabase
+      .from("test_questions")
+      .select("*")
+      .eq("test_id", id)
+      .order("question_order", { ascending: true }),
+  ]);
 
   if (testError) {
     return NextResponse.json({ error: testError.message }, { status: 404 });
   }
-
-  const { data: questions, error: qError } = await supabase
-    .from("test_questions")
-    .select("*")
-    .eq("test_id", id)
-    .order("question_order", { ascending: true });
 
   if (qError) {
     return NextResponse.json({ error: qError.message }, { status: 400 });
@@ -72,6 +70,7 @@ export async function PATCH(
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  refreshContent("tests");
   return NextResponse.json({ item: data });
 }
 
@@ -91,5 +90,6 @@ export async function DELETE(
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  refreshContent("tests");
   return NextResponse.json({ ok: true });
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { refreshContent } from "@/lib/content";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type IncomingQuestion = {
@@ -85,5 +86,6 @@ export async function POST(
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  refreshContent("tests");
   return NextResponse.json({ items: data ?? [], item: data?.[0] ?? null });
 }

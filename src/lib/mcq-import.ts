@@ -1,5 +1,3 @@
-import * as XLSX from "xlsx";
-
 export type StagedQuestion = {
   question_text: string;
   question_text_hi: string;
@@ -26,7 +24,8 @@ function getCell(row: Record<string, unknown>, keys: string[]): string {
 export async function parseMcqFile(
   file: File,
 ): Promise<{ rows: StagedQuestion[]; errors: string[] }> {
-  const buffer = await file.arrayBuffer();
+  // Loaded on demand: the spreadsheet parser is large and only needed for imports.
+  const [XLSX, buffer] = await Promise.all([import("xlsx"), file.arrayBuffer()]);
   const workbook = XLSX.read(buffer, { type: "array" });
   const firstSheetName = workbook.SheetNames[0];
 

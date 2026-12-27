@@ -12,37 +12,39 @@ export async function POST(
   const { id: testId } = await context.params;
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // The auth check and the lookup are independent; nothing is returned unless the user is valid.
+  const [
+    {
+      data: { user },
+    },
+    { data: test, error: testError },
+    body,
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("tests")
+      .select(
+        "id, marks_per_question, negative_marking, duration_minutes, test_questions(id, correct_option, explanation)",
+      )
+      .eq("id", testId)
+      .eq("is_published", true)
+      .maybeSingle(),
+    request.json().catch(() => null) as Promise<{
+      answers?: Record<string, string>;
+      timeTakenSeconds?: number;
+    } | null>,
+  ]);
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = (await request.json().catch(() => null)) as {
-    answers?: Record<string, string>;
-    timeTakenSeconds?: number;
-  } | null;
-
-  const { data: test, error: testError } = await supabase
-    .from("tests")
-    .select("id, marks_per_question, negative_marking, duration_minutes")
-    .eq("id", testId)
-    .eq("is_published", true)
-    .maybeSingle();
-
   if (testError || !test) {
     return NextResponse.json({ error: "Test not found." }, { status: 404 });
   }
 
-  const { data: questions, error: questionsError } = await supabase
-    .from("test_questions")
-    .select("id, correct_option, explanation")
-    .eq("test_id", testId)
-    .order("question_order", { ascending: true });
-
-  if (questionsError || !questions || questions.length === 0) {
+  const questions = test.test_questions;
+  if (questions.length === 0) {
     return NextResponse.json({ error: "No questions found for this test." }, { status: 400 });
   }
 
