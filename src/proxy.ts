@@ -46,20 +46,25 @@ export async function proxy(request: NextRequest) {
     },
   );
 
+  // Redirects are new responses, so carry over any auth cookies Supabase just refreshed.
+  const redirectTo = (path: string) => {
+    const url = request.nextUrl.clone();
+    url.pathname = path;
+    const response = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+    return response;
+  };
+
   // Refresh the auth token and validate the JWT claims.
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
   if (!user && pathname.startsWith("/portal")) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    return NextResponse.redirect(loginUrl);
+    return redirectTo("/login");
   }
 
   if (user && (pathname === "/login" || pathname === "/signup")) {
-    const portalUrl = request.nextUrl.clone();
-    portalUrl.pathname = "/portal";
-    return NextResponse.redirect(portalUrl);
+    return redirectTo("/portal");
   }
 
   return supabaseResponse;

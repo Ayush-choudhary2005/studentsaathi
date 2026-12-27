@@ -1,12 +1,11 @@
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/components/sign-out-button";
+import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AccountPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   if (!user) {
     redirect("/login");
@@ -20,14 +19,16 @@ export default async function AccountPage() {
 
   const fullName =
     profile?.full_name?.trim() ||
-    (user.user_metadata?.full_name as string | undefined)?.trim() ||
+    user.fullName ||
     "—";
   const email = profile?.email || user.email || "—";
-  const joined = new Date(profile?.created_at ?? user.created_at).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  const joined = profile?.created_at
+    ? new Date(profile.created_at).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "—";
 
   return (
     <div className="wrap">

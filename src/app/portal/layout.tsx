@@ -2,13 +2,12 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { PortalHeader } from "@/components/portal-header";
 import { SiteFooter } from "@/components/site-footer";
+import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   if (!user) {
     redirect("/login");
@@ -22,7 +21,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
 
   const displayName =
     profile?.full_name?.trim() ||
-    (user.user_metadata?.full_name as string | undefined)?.trim() ||
+    user.fullName ||
     user.email ||
     "Account";
 

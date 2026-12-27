@@ -11,7 +11,8 @@ export function SignOutButton() {
   async function handleSignOut() {
     setLoading(true);
     const supabase = createClient();
-    await supabase.auth.signOut();
+    // Only end this device's session; the default scope signs out every device.
+    await supabase.auth.signOut({ scope: "local" });
     router.push("/login");
     router.refresh();
   }
