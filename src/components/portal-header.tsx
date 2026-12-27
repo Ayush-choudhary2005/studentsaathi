@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { SignOutButton } from "@/components/sign-out-button";
 
+// These links prefetch the whole page, not just its loading state, so clicks feel instant.
+// That is cheap because the page content is cached on the server (see lib/content.ts).
 const navItems = [
   { href: "/portal", label: "Notifications" },
   { href: "/portal/tests", label: "Tests" },
@@ -39,6 +41,7 @@ export function PortalHeader({ displayName, email }: PortalHeaderProps) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch
                   aria-current={isActive ? "page" : undefined}
                   className={`py-1.5 underline-offset-4 transition-colors ${
                     isActive
@@ -119,6 +122,7 @@ export function PortalHeader({ displayName, email }: PortalHeaderProps) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch
                   onClick={() => setOpen(false)}
                   aria-current={isActive ? "page" : undefined}
                   className={`py-3 text-base ${

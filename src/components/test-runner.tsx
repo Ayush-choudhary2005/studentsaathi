@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type TestQuestionItem = {
@@ -65,6 +66,7 @@ export function TestRunner({
   test: TestMeta;
   questions: TestQuestionItem[];
 }) {
+  const router = useRouter();
   const totalSeconds = test.duration_minutes * 60;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, OptionKey>>({});
@@ -115,7 +117,9 @@ export function TestRunner({
 
     setResult(data);
     setSubmitting(false);
-  }, [test.id, totalSeconds]);
+    // Drop prefetched pages so the tests list shows this new score.
+    router.refresh();
+  }, [router, test.id, totalSeconds]);
 
   useEffect(() => {
     if (result) return;
