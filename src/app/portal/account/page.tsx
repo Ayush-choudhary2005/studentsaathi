@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SignOutAllButton } from "@/components/sign-out-all-button";
 import { SignOutButton } from "@/components/sign-out-button";
 import { getCurrentUser, getProfile } from "@/lib/auth";
 
@@ -47,8 +48,9 @@ export default async function AccountPage() {
           </div>
         </dl>
 
-        <div className="mt-6 border-t border-rose pt-4">
+        <div className="mt-6 space-y-4 border-t border-rose pt-4">
           <SignOutButton />
+          <SignOutAllButton />
         </div>
       </div>
     </div>
