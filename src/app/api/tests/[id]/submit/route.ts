@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 type OptionKey = "A" | "B" | "C" | "D";
@@ -11,6 +12,8 @@ export async function POST(
 ) {
   const { id: testId } = await context.params;
   const supabase = await createClient();
+  // Students cannot read answers or save attempts themselves, so the server does both.
+  const admin = createAdminClient();
 
   // The auth check and the lookup are independent; nothing is returned unless the user is valid.
   const [
@@ -21,7 +24,7 @@ export async function POST(
     body,
   ] = await Promise.all([
     supabase.auth.getUser(),
-    supabase
+    admin
       .from("tests")
       .select(
         "id, marks_per_question, negative_marking, duration_minutes, test_questions(id, correct_option, explanation)",
@@ -92,7 +95,7 @@ export async function POST(
   const rawTime = Math.round(Number(body?.timeTakenSeconds ?? 0));
   const timeTakenSeconds = Math.max(0, Math.min(rawTime, maxSeconds));
 
-  const { data: attempt, error: insertError } = await supabase
+  const { data: attempt, error: insertError } = await admin
     .from("test_attempts")
     .insert({
       test_id: testId,

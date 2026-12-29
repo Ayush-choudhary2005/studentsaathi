@@ -44,7 +44,7 @@ export default function HomePage() {
         <section id="portal" className={`bg-tint ${section}`}>
           <div className="wrap grid items-start gap-10 md:grid-cols-[1fr_1.05fr] md:gap-14">
             <div>
-              <h2>What the portal will have</h2>
+              <h2>What the portal has</h2>
               <dl className="mt-7 space-y-5">
                 {features.map((feature) => (
                   <div key={feature.title}>
@@ -67,7 +67,7 @@ export default function HomePage() {
                 exams who want their notes, tests and exam dates together instead of spread across
                 many sites and groups.
               </p>
-              <p>The portal is still being built, so student accounts are not open yet.</p>
+              <p>Create a free account to see exam updates, read notes and take practice tests.</p>
             </div>
           </div>
         </section>

@@ -1,73 +1,68 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const ADMIN_COOKIE_NAME = "ss_admin_session";
-const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+export const ADMIN_SESSION_SECONDS = 60 * 60 * 12; // 12 hours
 
-function getSecret() {
-  const secret = process.env.CRON_SECRET || process.env.SUPABASE_SECRET_KEY;
-  if (!secret) {
-    throw new Error("Missing signing secret for admin session.");
-  }
-  return secret;
+function sha256(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
 }
 
-async function hmacSign(payload: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(getSecret()),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
-  return Array.from(new Uint8Array(signature))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
+/** Compares hashes, so the time taken reveals neither the content nor the length. */
+function safeEqual(a: string, b: string): boolean {
+  return timingSafeEqual(Buffer.from(sha256(a)), Buffer.from(sha256(b)));
 }
 
 export function verifyAdminCredentials(username: string, password: string): boolean {
   const expectedUser = process.env.ADMIN_USERNAME ?? "";
   const expectedPass = process.env.ADMIN_PASSWORD ?? "";
   if (!expectedUser || !expectedPass) return false;
-  return constantTimeEqual(username.trim(), expectedUser) && constantTimeEqual(password, expectedPass);
+  const userOk = safeEqual(username.trim(), expectedUser);
+  const passOk = safeEqual(password, expectedPass);
+  return userOk && passOk;
 }
 
-export async function createAdminSessionToken(username: string): Promise<string> {
-  const exp = Date.now() + SESSION_TTL_MS;
-  const payload = `${username}:${exp}`;
-  const sig = await hmacSign(payload);
-  return `${payload}.${sig}`;
+/** Creates a session in the database and returns the random token for the cookie. */
+export async function createAdminSession(): Promise<string> {
+  const supabase = createAdminClient();
+  const token = randomBytes(32).toString("hex");
+  const { error } = await supabase.from("admin_sessions").insert({
+    token_hash: sha256(token),
+    expires_at: new Date(Date.now() + ADMIN_SESSION_SECONDS * 1000).toISOString(),
+  });
+  if (error) throw new Error(`Could not create admin session: ${error.message}`);
+
+  await supabase.from("admin_sessions").delete().lt("expires_at", new Date().toISOString());
+  return token;
 }
 
-export async function verifyAdminSessionToken(token: string | undefined): Promise<boolean> {
+/**
+ * The only check for "is this an admin?". proxy.ts, the admin page and the admin API all
+ * use it, so they can never disagree and cause a redirect loop.
+ */
+export async function verifyAdminSession(token: string | undefined): Promise<boolean> {
   if (!token) return false;
-  const lastDot = token.lastIndexOf(".");
-  if (lastDot === -1) return false;
+  const { data, error } = await createAdminClient()
+    .from("admin_sessions")
+    .select("token_hash")
+    .eq("token_hash", sha256(token))
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  return !error && data !== null;
+}
 
-  const payload = token.slice(0, lastDot);
-  const sig = token.slice(lastDot + 1);
-  const lastColon = payload.lastIndexOf(":");
-  if (lastColon === -1) return false;
-
-  const exp = Number(payload.slice(lastColon + 1));
-  if (!Number.isFinite(exp) || Date.now() > exp) return false;
-
-  const expectedSig = await hmacSign(payload);
-  return constantTimeEqual(sig, expectedSig);
+/** Deletes the session, so even a copied cookie stops working. */
+export async function endAdminSession(token: string | undefined): Promise<void> {
+  if (!token) return;
+  const { error } = await createAdminClient()
+    .from("admin_sessions")
+    .delete()
+    .eq("token_hash", sha256(token));
+  if (error) throw new Error(`Could not end admin session: ${error.message}`);
 }
 
 export async function isAdminAuthenticated(): Promise<boolean> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
-  return verifyAdminSessionToken(token);
+  return verifyAdminSession(cookieStore.get(ADMIN_COOKIE_NAME)?.value);
 }

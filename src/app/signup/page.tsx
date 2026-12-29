@@ -16,6 +16,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [checkEmail, setCheckEmail] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,7 +33,10 @@ export default function SignupPage() {
       }),
     });
 
-    const data = (await response.json().catch(() => null)) as { error?: string } | null;
+    const data = (await response.json().catch(() => null)) as {
+      error?: string;
+      needsConfirmation?: boolean;
+    } | null;
 
     if (!response.ok) {
       setError(data?.error ?? "Could not create account.");
@@ -40,8 +44,27 @@ export default function SignupPage() {
       return;
     }
 
+    if (data?.needsConfirmation) {
+      setCheckEmail(true);
+      return;
+    }
+
     router.push("/portal");
     router.refresh();
+  }
+
+  if (checkEmail) {
+    return (
+      <AuthShell title="Check your email" subtitle={`We sent a confirmation link to ${email.trim()}.`}>
+        <p className="mt-4 text-base">
+          Open the link to finish creating your account, then{" "}
+          <Link href="/login" className="font-semibold text-pen underline underline-offset-4">
+            sign in
+          </Link>
+          .
+        </p>
+      </AuthShell>
+    );
   }
 
   return (

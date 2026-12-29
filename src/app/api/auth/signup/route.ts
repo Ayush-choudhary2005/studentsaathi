@@ -1,8 +1,12 @@
-import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { NextResponse } from "next/server";
-import { createClient as createServerClient } from "@/lib/supabase/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { isWithinLimit, visitorKey } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
-export async function POST(request: Request) {
+// Generous, because a school or coaching centre can share one IP address.
+const SIGNUP_LIMIT = { max: 20, windowSeconds: 60 * 60 };
+
+export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as {
     email?: string;
     password?: string;
@@ -17,29 +21,48 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
   }
 
-  const admin = createAdminClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } },
-  );
+  const allowed = await isWithinLimit(visitorKey("signup", request), SIGNUP_LIMIT).catch((error) => {
+    // Unlike admin login, a limiter outage should not stop students from joining.
+    console.error(error);
+    return true;
+  });
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many accounts created from this network. Try again in an hour." },
+      { status: 429 },
+    );
+  }
 
-  const { error: createError } = await admin.auth.admin.createUser({
+  const metadata = fullName ? { full_name: fullName } : {};
+  const supabase = await createClient();
+
+  // Needs a custom email (SMTP) provider in Supabase: the built-in one only emails your own team.
+  if (process.env.REQUIRE_EMAIL_CONFIRMATION === "true") {
+    // The browser's own address; nextUrl can be "localhost" behind a proxy.
+    // Supabase only accepts addresses on the project's redirect allow list.
+    const origin = request.headers.get("origin") ?? request.nextUrl.origin;
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: metadata, emailRedirectTo: `${origin}/auth/callback` },
+    });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true, needsConfirmation: !data.session });
+  }
+
+  const { error: createError } = await createAdminClient().auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-    user_metadata: fullName ? { full_name: fullName } : {},
+    user_metadata: metadata,
   });
-
   if (createError) {
     return NextResponse.json({ error: createError.message }, { status: 400 });
   }
 
-  const supabase = await createServerClient();
-  const { error: signInError } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
   if (signInError) {
     return NextResponse.json({ error: signInError.message }, { status: 400 });
   }

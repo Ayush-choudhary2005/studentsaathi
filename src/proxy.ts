@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE_NAME, verifyAdminSession } from "@/lib/admin-auth";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -8,7 +8,7 @@ export async function proxy(request: NextRequest) {
   // Admin route protection (independent of student Supabase sessions).
   if (pathname.startsWith("/admin")) {
     const adminToken = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-    const isAdmin = await verifyAdminSessionToken(adminToken);
+    const isAdmin = await verifyAdminSession(adminToken);
 
     if (!isAdmin && pathname !== "/admin/login") {
       const adminLoginUrl = request.nextUrl.clone();
