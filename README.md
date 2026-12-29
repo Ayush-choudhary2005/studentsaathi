@@ -1,10 +1,27 @@
 # StudentSaathi
 
-**StudentSaathi** is a centralized exam preparation portal built for students preparing for Indian government competitive exams—**SSC**, **Banking**, and **Railway**—in both **Hindi and English**.
+StudentSaathi is an exam preparation website for students in India preparing for SSC, Banking and Railway exams. "Saathi" means companion, and that is the idea behind it: one place that stays with a student from the first notification to the final result.
 
-## How StudentSaathi Helps
+## The problem it solves
 
-* **All Exam Updates in One Place:** Brings together the latest exam notifications, upcoming exam dates, admit cards, and declared results so students do not have to search across multiple websites and groups.
-* **Structured PDF Notes:** Provides subject-wise study notes organized by exam category so students can quickly find and revise the material they need.
-* **Real Exam Practice Tests:** Offers timed, bilingual multiple-choice tests with realistic negative marking, instant score breakdowns, and answer explanations to track accuracy and speed.
-* **Personal Student Account:** Saves test attempts and scores in one place so students can monitor their progress over time.
+Students preparing for government exams often have to follow many websites, channels and groups at once. Notes are in one place, practice tests in another, and important dates are easy to miss. StudentSaathi brings these together so that students can spend less time searching and more time studying.
+
+## How it helps
+
+- **Exam updates in one place:** Students can check notifications, upcoming exams, admit cards and results, and filter them by type.
+- **Organised notes:** PDF notes are arranged by exam and subject, and can be searched.
+- **Realistic practice:** Timed multiple-choice tests use negative marking, so students can practise under exam-like conditions. Questions can be shown in both English and Hindi.
+- **Learning from mistakes:** After each test, students see their score, the correct answers, and explanations where available.
+- **Saved results:** Test attempts are saved to the student's account, and the latest score is shown beside each test.
+
+## Exams covered
+
+| Exam | Papers |
+|---|---|
+| SSC | CGL, CHSL, MTS, GD Constable |
+| Banking | IBPS PO and Clerk, SBI PO and Clerk, IBPS RRB |
+| Railway | RRB NTPC, Group D, ALP, Technician |
+
+## Who it is for
+
+StudentSaathi is for anyone preparing for these exams, whether they are just starting out or revising in the final weeks. Students create an account, sign in, and find their updates, notes and tests together.
