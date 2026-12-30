@@ -34,7 +34,7 @@ Admins have to sign in again after step 2.
 2. Add `https://your-site/auth/callback` to the redirect URLs in Supabase's authentication settings.
 3. Set `REQUIRE_EMAIL_CONFIRMATION=true` where the site is hosted, then redeploy.
 
-`CRON_SECRET` is no longer used and can be removed.
+`CRON_SECRET` is needed again: the daily notice import (`/api/cron/notifications`) uses it.
 
 ---
 

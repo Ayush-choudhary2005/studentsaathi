@@ -1,8 +1,13 @@
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { LoadOlderLink } from "@/components/load-older-link";
 import { PortalFeed } from "@/components/portal-feed";
 import { getCurrentUser } from "@/lib/auth";
 import { getPublishedNotifications, nextShow, parseShow } from "@/lib/content";
+import { syncNoticesIfDue } from "@/lib/notice-sync";
+
+// Leaves time for the notice sync, which runs after the page has been sent.
+export const maxDuration = 60;
 
 export default async function PortalPage({
   searchParams,
@@ -11,6 +16,8 @@ export default async function PortalPage({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+
+  after(syncNoticesIfDue);
 
   const show = parseShow((await searchParams).show);
   const page = await getPublishedNotifications(show).catch(() => null);
@@ -24,7 +31,7 @@ export default async function PortalPage({
         </h1>
         <p className="mt-2 text-base text-soft">
           Latest exam notifications, application deadlines, admit cards, and declared results across
-          SSC, Banking, and Railway boards. Managed from the admin panel.
+          SSC, Banking, and Railway boards. New official notices are added automatically.
         </p>
       </div>
 
